@@ -1,6 +1,7 @@
 package de.hsrm.demo.client;
 
 import de.hsrm.demo.coded.MessageCodec;
+import de.hsrm.demo.coded.Msg;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -8,12 +9,6 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-/**
- * Einfacher TCP-Client:
- *  - verbindet sich mit localhost:5000
- *  - sendet eine kodierte Nachricht
- *  - empfängt die Antwort und dekodiert sie
- */
 public class ClientMain {
 
     public static void main(String[] args) {
@@ -23,21 +18,48 @@ public class ClientMain {
         System.out.println("Verbinde zu " + host + ":" + port + " ...");
 
         try (Socket socket = new Socket(host, port);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             PrintWriter out = new PrintWriter(
+                     new java.io.OutputStreamWriter(socket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true);
              BufferedReader in = new BufferedReader(
-                     new InputStreamReader(socket.getInputStream()))) {
+                     new InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
 
-            String msg = "Hallo Server, hier ist der Client!";
-            String encoded = MessageCodec.encode(msg);
+            String[] tests = {
+                    "Karte_Nr 1111100",
+                    "PIN 1234",
+                    "BALANCE",
+                    "ABHEBUNG 200",
+                    "EXIT"
+            };
 
-            System.out.println("Sende kodiert: " + encoded);
-            out.println(encoded);
+            for (String t : tests) {
+                System.out.println("\n[CLIENT] Rohbefehl: " + t);
+                Msg msg = MessageCodec.decode(t);
+                String wire = MessageCodec.encode(msg);
 
-            String reply = in.readLine();
-            System.out.println("Roh empfangen: " + reply);
+                System.out.println("[CLIENT] Sende encodet: " + wire);
+                out.println(wire);
 
-            String decodedReply = MessageCodec.decode(reply);
-            System.out.println("Dekodierte Antwort: " + decodedReply);
+                String reply = in.readLine();
+                if (reply == null) {
+                    System.out.println("[CLIENT] Server hat Verbindung beendet.");
+                    break;
+                }
+
+                System.out.println("[CLIENT] Roh empfangen: " + reply);
+                Msg replyMsg = MessageCodec.decode(reply);
+
+                if (replyMsg != null) {
+                    String numStr = (replyMsg.nummer == null) ? "" :
+                            (" " + (replyMsg.nummer % 1 == 0
+                            ? String.valueOf(replyMsg.nummer.longValue())
+                            : String.valueOf(replyMsg.nummer)));
+                    System.out.println("[CLIENT] Dekodiert: " + replyMsg.befehl + numStr);
+                } else {
+                    System.out.println("[CLIENT] Ungültige Antwort empfangen.");
+                }
+
+                try { Thread.sleep(200); } catch (InterruptedException ignored) {}
+            }
 
         } catch (IOException e) {
             e.printStackTrace();

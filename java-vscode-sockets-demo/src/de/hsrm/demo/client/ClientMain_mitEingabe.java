@@ -89,8 +89,6 @@ public class ClientMain_mitEingabe {
                         System.out.println(", Wert=" + nm.getValue());
                     } else if (replyMsg instanceof ErrorMessage) {
                         System.out.println(", Fehler=" + ((ErrorMessage) replyMsg).getReason());
-                    } else {
-                        System.out.println(", Laenge=" + replyMsg.getLength());
                     }
 
                     // Beispiel-Reaktionen:

@@ -54,9 +54,7 @@ public class ClientMain {
 
                 Message replyMsg = MessageCodec.decode(reply);
                 if (replyMsg != null) {
-                    System.out.println("[CLIENT] Dekodiert: Typ=" + replyMsg.getType()
-                            + ", Laenge=" + replyMsg.getLength());
-
+                    System.out.println("[CLIENT] Dekodiert: Typ=" + replyMsg.getType());
                     if (replyMsg instanceof ErrorMessage) {
                         System.out.println("[CLIENT] FEHLER: " + ((ErrorMessage) replyMsg).getReason());
                     } else if (replyMsg instanceof ByeMessage) {

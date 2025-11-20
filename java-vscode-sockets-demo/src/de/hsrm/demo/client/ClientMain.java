@@ -1,7 +1,9 @@
 package de.hsrm.demo.client;
 
 import de.hsrm.demo.coded.MessageCodec;
-import de.hsrm.demo.coded.Msg;
+import de.hsrm.demo.coded.Message;
+import de.hsrm.demo.coded.messages.ByeMessage;
+import de.hsrm.demo.coded.messages.ErrorMessage;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -36,7 +38,7 @@ public class ClientMain {
 
             for (String t : tests) {
                 System.out.println("\n[CLIENT] Rohbefehl: " + t);
-                Msg msg = MessageCodec.decode(t);
+                Message msg = MessageCodec.decode(t);
                 String wire = MessageCodec.encode(msg);
 
                 System.out.println("[CLIENT] Sende encodet: " + wire);
@@ -49,18 +51,21 @@ public class ClientMain {
                 }
 
                 System.out.println("[CLIENT] Roh empfangen: " + reply);
-                Msg replyMsg = MessageCodec.decode(reply);
 
+                Message replyMsg = MessageCodec.decode(reply);
                 if (replyMsg != null) {
-                    String numStr = (replyMsg.nummer == null) ? "" :
-                            (" " + (replyMsg.nummer % 1 == 0
-                            ? String.valueOf(replyMsg.nummer.longValue())
-                            : String.valueOf(replyMsg.nummer)));
-                    System.out.println("[CLIENT] Dekodiert: " + replyMsg.befehl + numStr);
-                } else {
-                    System.out.println("[CLIENT] Ungültige Antwort empfangen.");
-                }
+                    System.out.println("[CLIENT] Dekodiert: Typ=" + replyMsg.getType()
+                            + ", Laenge=" + replyMsg.getLength());
 
+                    if (replyMsg instanceof ErrorMessage) {
+                        System.out.println("[CLIENT] FEHLER: " + ((ErrorMessage) replyMsg).getReason());
+                    } else if (replyMsg instanceof ByeMessage) {
+                        System.out.println("[CLIENT] Sitzung beendet. Auf Wiedersehen!");
+                        break;
+                    }
+                } else {
+                    System.out.println("[CLIENT] Antwort konnte nicht dekodiert werden.");
+                }
                 try { Thread.sleep(200); } catch (InterruptedException ignored) {}
             }
 

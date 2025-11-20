@@ -1,55 +1,92 @@
 package de.hsrm.demo.coded;
 
+import de.hsrm.demo.coded.messages.*;
+
 public class MessageCodec {
 
-    // Text -> Msg (decode)
-    public static Msg decode(String s) {
-        if (s == null || s.isEmpty()) {
-            System.out.println("[DECODE] Eingabe leer oder null");
+    public static Message decode(String s) {
+        if (s == null) {
+            System.out.println("[DECODE] Eingabe null");
+            return null;
+        }
+        s = s.trim();
+        if (s.isEmpty()) {
+            System.out.println("[DECODE] Eingabe leer");
             return null;
         }
 
-        String[] parts = s.split(" ");
+        String[] parts = s.split(" +");
+        String type = parts[0];
 
-        if (parts.length == 1) {
-            Msg msg = new Msg(parts[0]);
-            System.out.println("[DECODE] -> " + msg);
-            return msg;
-        } else if (parts.length == 2) {
-            try {
-                double number = Double.parseDouble(parts[1]);
-                Msg msg = new Msg(parts[0], number);
-                System.out.println("[DECODE] -> " + msg);
-                return msg;
-            } catch (NumberFormatException e) {
-                System.out.println("[DECODE] Ungültige Zahl: " + parts[1]);
-                return null;
+        try {
+            switch (type) {
+                // ====== CLIENT-REQUESTS ======
+                case CardNumberMessage.TYPE:           // "Karte_Nr <nr>"
+                    return CardNumberMessage.decode(parts);
+
+                case PinMessage.TYPE:                  // "PIN <pin>"
+                    return PinMessage.decode(parts);
+
+                case WithdrawalMessage.TYPE:           // "ABHEBUNG <betrag>"
+                    return WithdrawalMessage.decode(parts);
+
+                case "BALANCE":                        // "BALANCE"
+                    return new SimpleTextMessage("BALANCE");
+
+                case "EXIT":                           // "EXIT"
+                    return new SimpleTextMessage("EXIT");
+
+                // ====== SERVER-RESPONSES (ohne Zahl) ======
+                case "KARTE_OK":
+                case "KARTE_NOK":
+                case "PIN_OK":
+                case "PIN_NOK":
+                case "KEINE_KARTE":
+                case "ABHEBUNG_NOK":
+                    return new SimpleTextMessage(type);
+
+                // ====== SERVER-RESPONSES (mit Zahl) ======
+                case "BALANCE_OK": {                   // "BALANCE_OK 7000.0"
+                    if (parts.length != 2) {
+                        throw new IllegalArgumentException("BALANCE_OK erwartet genau 1 Zahl");
+                    }
+                    double val = Double.parseDouble(parts[1]);
+                    return new SimpleNumberMessage("BALANCE_OK", val);
+                }
+
+                case "ABHEBUNG_OK": {                  // "ABHEBUNG_OK 200.0"
+                    if (parts.length != 2) {
+                        throw new IllegalArgumentException("ABHEBUNG_OK erwartet genau 1 Zahl");
+                    }
+                    double val = Double.parseDouble(parts[1]);
+                    return new SimpleNumberMessage("ABHEBUNG_OK", val);
+                }
+
+                // ====== BYE / ERROR ======
+                case ByeMessage.TYPE:                  // "BYE"
+                    return ByeMessage.decode(parts);
+
+                case ErrorMessage.TYPE:                // "ERROR ..."
+                    return ErrorMessage.decode(parts);
+
+                default:
+                    System.out.println("[DECODE] Unbekannter Typ: " + type);
+                    return null;
             }
-        } else {
-            System.out.println("[DECODE] Zu viele Teile: " + s);
+        } catch (Exception e) {
+            System.out.println("[DECODE] Fehler beim Dekodieren von '" + s + "': " + e.getMessage());
             return null;
         }
     }
 
-    // Msg -> Text (encode)
-    public static String encode(Msg msg) {
-        if (msg == null || msg.befehl == null) {
-            System.out.println("[ENCODE] Ungültige Msg (null)");
+    // Message -> Text (encode)
+    public static String encode(Message msg) {
+        if (msg == null) {
+            System.out.println("[ENCODE] msg == null");
             return null;
         }
-        if (msg.nummer == null) {
-            String res = msg.befehl;
-            System.out.println("[ENCODE] -> " + res);
-            return res;
-        }
-
-        String numStr = Double.toString(msg.nummer);
-        if (numStr.endsWith(".0")) {
-            numStr = numStr.substring(0, numStr.length() - 2);
-        }
-
-        String res = msg.befehl + " " + numStr;
-        System.out.println("[ENCODE] -> " + res);
+        String res = msg.encodePayload();
+        System.out.println("[ENCODE] -> " + res + " (Laenge: " + msg.getLength() + ")");
         return res;
     }
 }

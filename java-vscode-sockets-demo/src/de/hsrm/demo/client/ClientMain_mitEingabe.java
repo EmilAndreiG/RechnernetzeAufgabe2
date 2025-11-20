@@ -1,7 +1,9 @@
 package de.hsrm.demo.client;
 
+import de.hsrm.demo.coded.Message;
 import de.hsrm.demo.coded.MessageCodec;
-import de.hsrm.demo.coded.Msg;
+import de.hsrm.demo.coded.messages.*;
+
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -54,7 +56,7 @@ public class ClientMain_mitEingabe {
                 if (eingabe.isEmpty()) continue;
 
                 // Text -> Msg
-                Msg msg = MessageCodec.decode(eingabe);
+                Message msg = MessageCodec.decode(eingabe);
                 if (msg == null) {
                     System.out.println("[CLIENT] ⚠️ Ungültige Eingabe. Bitte halte dich an das Format!");
                     continue;
@@ -62,7 +64,11 @@ public class ClientMain_mitEingabe {
 
                 // Msg -> Text und senden
                 String wire = MessageCodec.encode(msg);
-                System.out.println("[CLIENT] Sende: " + wire);
+                if (wire == null) {
+                    System.out.println("[CLIENT] ⚠️ Nachricht konnte nicht encodiert werden.");
+                    continue;
+                }
+                System.out.println("[CLIENT] Sende: " + wire + " (Typ: " + msg.getType() + ")");
                 out.println(wire);
 
                 // Antwort lesen
@@ -74,21 +80,54 @@ public class ClientMain_mitEingabe {
                 System.out.println("[CLIENT] Roh empfangen: " + reply);
 
                 // Antwort dekodieren
-                Msg replyMsg = MessageCodec.decode(reply);
+                Message replyMsg = MessageCodec.decode(reply);
                 if (replyMsg != null) {
-                    String numStr = (replyMsg.nummer == null) ? "" :
-                            (" " + (replyMsg.nummer % 1 == 0
-                                    ? String.valueOf(replyMsg.nummer.longValue())
-                                    : String.valueOf(replyMsg.nummer)));
-                    System.out.println("[CLIENT] Dekodiert: " + replyMsg.befehl + numStr);
+                    System.out.print("[CLIENT] Dekodiert: Typ=" + replyMsg.getType());
 
-                    if ("BYE".equalsIgnoreCase(replyMsg.befehl)) {
-                        System.out.println("[CLIENT] Sitzung beendet. Auf Wiedersehen!");
-                        break;
+                    if (replyMsg instanceof SimpleNumberMessage) {
+                        SimpleNumberMessage nm = (SimpleNumberMessage) replyMsg;
+                        System.out.println(", Wert=" + nm.getValue());
+                    } else if (replyMsg instanceof ErrorMessage) {
+                        System.out.println(", Fehler=" + ((ErrorMessage) replyMsg).getReason());
+                    } else {
+                        System.out.println(", Laenge=" + replyMsg.getLength());
+                    }
+
+                    // Beispiel-Reaktionen:
+                    switch (replyMsg.getType()) {
+                        case "KARTE_OK":
+                            System.out.println("[CLIENT] Karte akzeptiert.");
+                            break;
+                        case "KARTE_NOK":
+                            System.out.println("[CLIENT] Karte unbekannt oder fehlerhaft.");
+                            break;
+                        case "PIN_OK":
+                            System.out.println("[CLIENT] PIN korrekt, Zugriff erlaubt.");
+                            break;
+                        case "PIN_NOK":
+                            System.out.println("[CLIENT] Falsche PIN.");
+                            break;
+                        case "KEINE_KARTE":
+                            System.out.println("[CLIENT] Bitte zuerst eine Karte einführen.");
+                            break;
+                        case "BALANCE_OK":
+                            // wurde oben als SimpleNumberMessage abgefangen
+                            break;
+                        case "ABHEBUNG_OK":
+                            System.out.println("[CLIENT] Abhebung erfolgreich.");
+                            break;
+                        case "ABHEBUNG_NOK":
+                            System.out.println("[CLIENT] Abhebung nicht möglich (zu wenig Guthaben oder ungültiger Betrag).");
+                            break;
+                        case "BYE":
+                            System.out.println("[CLIENT] Sitzung beendet. Auf Wiedersehen!");
+                            break;
                     }
                 } else {
                     System.out.println("[CLIENT] Antwort konnte nicht dekodiert werden.");
                 }
+
+
             }
 
         } catch (java.net.ConnectException ce) {

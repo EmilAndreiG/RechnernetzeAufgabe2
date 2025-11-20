@@ -15,6 +15,7 @@ public class ClientMain {
         String host = "localhost";
         int port = 5001;
 
+        System.out.println("[CLIENT] Starte Geldautomat-Client ...");
         System.out.println("Verbinde zu " + host + ":" + port + " ...");
 
         try (Socket socket = new Socket(host, port);
@@ -22,6 +23,8 @@ public class ClientMain {
                      new java.io.OutputStreamWriter(socket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true);
              BufferedReader in = new BufferedReader(
                      new InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+
+            System.out.println("[CLIENT] Verbunden mit Server " + socket.getRemoteSocketAddress());
 
             String[] tests = {
                     "Karte_Nr 1111100",
@@ -61,8 +64,13 @@ public class ClientMain {
                 try { Thread.sleep(200); } catch (InterruptedException ignored) {}
             }
 
+        } catch (java.net.ConnectException ce) {
+            System.out.println("[CLIENT] Es konnte keine Verbindung zum Server aufgebaut werden.");
+            System.out.println("[CLIENT] Ursache: Kein Server auf " + host + ":" + port + " erreichbar.");
+            System.out.println("[CLIENT] Der Geldautomat ist vorübergehend außer Betrieb.");
         } catch (IOException e) {
-            e.printStackTrace();
+            System.out.println("[CLIENT] Allgemeiner Verbindungsfehler: " + e.getMessage());
+            System.out.println("[CLIENT] Der Geldautomat wird beendet.");
         }
     }
 }

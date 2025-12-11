@@ -127,7 +127,6 @@ public class ServerMain {
                             break;
                         }
 
-
                         default:
                             resp = new ErrorMessage("Unbekannter Befehl: " + req.getType());
                     }
